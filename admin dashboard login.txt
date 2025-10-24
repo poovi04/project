@@ -1,0 +1,96 @@
+const express = require('express');
+const session = require('express-session');
+const bodyParser = require('body-parser');
+
+const app = express();
+const PORT = 3000;
+
+// Middleware
+app.use(bodyParser.urlencoded({ extended: true }));
+app.use(session({
+  secret: 'adminSecretKey',
+  resave: false,
+  saveUninitialized: true
+}));
+
+// Inline templates
+const loginPage = `
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Admin Login</title>
+  <style>
+    body { font-family: Arial; text-align: center; margin-top: 50px; }
+    input, button { margin: 10px; padding: 10px; }
+  </style>
+</head>
+<body>
+  <h2>Admin Login</h2>
+  <form method="POST" action="/login">
+    <input type="text" name="username" placeholder="Username" required /><br/>
+    <input type="password" name="password" placeholder="Password" required /><br/>
+    <button type="submit">Login</button>
+  </form>
+</body>
+</html>
+`;
+
+const dashboardPage = (user) => `
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Admin Dashboard</title>
+  <style>
+    body { font-family: Arial; text-align: center; margin-top: 50px; }
+    a { display: inline-block; margin-top: 20px; padding: 10px; background: #f44336; color: white; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <h2>Welcome, ${user}!</h2>
+  <p>This is your admin dashboard.</p>
+  <a href="/logout">Logout</a>
+</body>
+</html>
+`;
+
+// Dummy credentials
+const adminUser = {
+  username: 'admin',
+  password: 'password123'
+};
+
+// Routes
+app.get('/', (req, res) => {
+  res.redirect('/login');
+});
+
+app.get('/login', (req, res) => {
+  res.send(loginPage);
+});
+
+app.post('/login', (req, res) => {
+  const { username, password } = req.body;
+  if (username === adminUser.username && password === adminUser.password) {
+    req.session.user = username;
+    res.redirect('/dashboard');
+  } else {
+    res.send('<h3>Invalid credentials. <a href="/login">Try again</a></h3>');
+  }
+});
+
+app.get('/dashboard', (req, res) => {
+  if (req.session.user) {
+    res.send(dashboardPage(req.session.user));
+  } else {
+    res.redirect('/login');
+  }
+});
+
+app.get('/logout', (req, res) => {
+  req.session.destroy();
+  res.redirect('/login');
+});
+
+app.listen(PORT, () => {
+  console.log(`✅ Admin dashboard running at http://localhost:${PORT}`);
+});
